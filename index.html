@@ -1,0 +1,2269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>SecurCAD Pro — Ingeniería & Cotización de Seguridad Electrónica</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --panel-2: #1f2937;
+    --border: #2d3748;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --accent: #06b6d4;
+    --accent-hover: #0891b2;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --brand: #0ea5e9;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg); color: var(--text); overflow: hidden;
+  }
+  button, input, select, textarea { font-family: inherit; }
+  button { cursor: pointer; border: none; outline: none; }
+
+  /* Top Header */
+  .topbar {
+    height: 52px; background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; gap: 8px; z-index: 30;
+  }
+  .brand-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .brand-badge {
+    background: linear-gradient(135deg, #06b6d4, #2563eb); color: #fff;
+    padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 800;
+  }
+  .nav-tabs { display: flex; gap: 4px; overflow-x: auto; }
+  .nav-tab {
+    background: transparent; color: var(--muted); padding: 7px 12px;
+    border-radius: 8px; font-size: 13px; font-weight: 600; white-space: nowrap;
+    transition: 0.15s;
+  }
+  .nav-tab.active { background: var(--accent); color: #04131c; }
+  .nav-tab:hover:not(.active) { background: var(--panel-2); color: var(--text); }
+
+  /* Workspace Layout */
+  .workspace { height: calc(100vh - 52px); display: flex; position: relative; overflow: hidden; }
+  .view-section { display: none; width: 100%; height: 100%; }
+  .view-section.active { display: flex; }
+
+  /* CAD Layout */
+  .cad-sidebar-left {
+    width: 265px; background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow-y: auto; padding: 10px; gap: 10px; z-index: 20;
+  }
+  .cad-center {
+    flex: 1; display: flex; flex-direction: column; position: relative;
+    background: #080d19; overflow: hidden;
+  }
+  .cad-sidebar-right {
+    width: 305px; background: var(--panel); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow-y: auto; padding: 12px; gap: 12px; z-index: 20;
+  }
+
+  /* CAD Toolbar */
+  .cad-toolbar {
+    background: rgba(17, 24, 39, 0.96); border-bottom: 1px solid var(--border);
+    padding: 6px 8px; display: flex; align-items: center; gap: 6px;
+    overflow-x: auto; flex-shrink: 0;
+  }
+  .tool-btn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; min-height: 34px;
+  }
+  .tool-btn.active { background: var(--accent); color: #04131c; border-color: var(--accent); }
+  .tool-btn.warn { background: #78350f; border-color: #f59e0b; color: #fef3c7; }
+  .tool-btn.danger { background: #7f1d1d; border-color: #ef4444; color: #fee2e2; }
+  .tool-sep { width: 1px; height: 22px; background: var(--border); flex-shrink: 0; }
+
+  /* Canvas Container */
+  .canvas-wrap { flex: 1; position: relative; overflow: hidden; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+
+  /* Floating Status / Aiming / Polyline Bar */
+  .floating-banner {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.95); border: 1px solid var(--accent);
+    border-radius: 10px; padding: 8px 12px; display: none; align-items: center;
+    gap: 8px; flex-wrap: wrap; justify-content: center; z-index: 25;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.55); max-width: 95%;
+  }
+  .floating-banner.show { display: flex; }
+
+  /* Quick Selection Bar (Mobile + Desktop) */
+  .quick-bar {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(17, 24, 39, 0.97); border: 1px solid var(--border);
+    border-radius: 12px; padding: 8px 12px; display: none; align-items: center;
+    gap: 8px; z-index: 25; box-shadow: 0 10px 25px rgba(0,0,0,0.6); max-width: 95%;
+  }
+  .quick-bar.show { display: flex; }
+
+  /* Cards & Form Controls */
+  .card {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--accent); margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .palette-group-title { font-size: 11px; font-weight: 700; color: var(--muted); margin: 6px 0 4px; text-transform: uppercase; }
+  .palette-item {
+    width: 100%; text-align: left; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    margin-bottom: 5px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 500;
+  }
+  .palette-item.selected { border-color: var(--accent); background: rgba(6, 182, 212, 0.16); }
+  .palette-sub { font-size: 10px; color: var(--muted); display: block; margin-top: 2px; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .field label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .field input, .field select, .field textarea {
+    background: #0f172a; border: 1px solid var(--border); color: var(--text);
+    border-radius: 7px; padding: 7px 9px; font-size: 12px; width: 100%;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); outline: none; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+
+  .compass-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 4px; }
+  .compass-btn {
+    background: #0f172a; border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; padding: 6px 4px; font-size: 11px; font-weight: 700;
+  }
+  .compass-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Quote, Catalog & Company Views */
+  .scroll-page {
+    width: 100%; height: 100%; overflow-y: auto; padding: 16px;
+    background: var(--bg);
+  }
+  .container-max { max-width: 1050px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+  /* Printable Quote Sheet */
+  .quote-paper {
+    background: #ffffff; color: #111827; border-radius: 12px;
+    padding: 24px; box-shadow: 0 12px 35px rgba(0,0,0,0.45);
+  }
+  .q-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12px; }
+  .q-table th {
+    background: #f1f5f9; color: #0f172a; text-align: left;
+    padding: 8px; border-bottom: 2px solid #cbd5e1; font-weight: 700;
+  }
+  .q-table td { padding: 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  .q-edit-input {
+    width: 100%; border: 1px dashed #cbd5e1; background: #f8fafc;
+    color: #0f172a; border-radius: 5px; padding: 4px 6px; font-size: 12px;
+  }
+  .q-edit-input:focus { border-style: solid; border-color: #0284c7; background: #fff; outline: none; }
+  .badge-edited {
+    display: inline-block; background: #fef3c7; color: #92400e;
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
+  }
+
+  /* Catalog Table */
+  .cat-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .cat-table th, .cat-table td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; }
+  .cat-table th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+    display: none; align-items: center; justify-content: center; padding: 14px; z-index: 60;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; padding: 16px;
+  }
+
+  /* Mobile Bottom Nav & Drawers */
+  .mobile-nav {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0; height: 54px;
+    background: var(--panel); border-top: 1px solid var(--border);
+    z-index: 40; justify-content: space-around; align-items: center;
+  }
+  .mob-btn {
+    background: transparent; color: var(--muted); font-size: 11px; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px;
+  }
+  .mob-btn.active { color: var(--accent); }
+
+  @media (max-width: 860px) {
+    .nav-tabs { display: none; }
+    .mobile-nav { display: flex; }
+    .workspace { height: calc(100vh - 106px); }
+    .cad-sidebar-left, .cad-sidebar-right {
+      position: fixed; left: 0; right: 0; bottom: 54px; width: 100%;
+      max-height: 62vh; border-radius: 16px 16px 0 0; border: 1px solid var(--border);
+      transform: translateY(110%); transition: transform 0.22s ease;
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.7);
+    }
+    .cad-sidebar-left.mobile-open, .cad-sidebar-right.mobile-open { transform: translateY(0); }
+    .quick-bar { bottom: 10px; }
+    .quote-paper { padding: 14px; }
+  }
+
+  /* Print Styles */
+  @media print {
+    body, html { background: #fff !important; color: #000 !important; overflow: visible !important; height: auto !important; }
+    .topbar, .mobile-nav, .no-print { display: none !important; }
+    .workspace, .view-section, .scroll-page { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
+    .quote-paper { box-shadow: none !important; padding: 0 !important; border-radius: 0 !important; }
+    .q-edit-input { border: none !important; background: transparent !important; padding: 0 !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand-title">
+    <span class="brand-badge">CAD</span>
+    <span>SecurCAD Pro</span>
+  </div>
+  <nav class="nav-tabs" id="desktopNav">
+    <button class="nav-tab active" data-view="cad">Plano CAD</button>
+    <button class="nav-tab" data-view="quote">Cotización</button>
+    <button class="nav-tab" data-view="catalog">Catálogo COP</button>
+    <button class="nav-tab" data-view="company">Mi Empresa</button>
+  </nav>
+  <div style="display:flex;gap:6px;align-items:center;">
+    <button class="tool-btn" id="btnUndoTop" title="Deshacer última acción">↩ Deshacer</button>
+    <button class="tool-btn" id="btnExportPngTop" title="Descargar plano PNG">📷 PNG</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <!-- VIEW 1: CAD PLANNER -->
+  <section class="view-section active" id="view-cad">
+    <!-- Left Palette -->
+    <aside class="cad-sidebar-left" id="leftDrawer">
+      <div class="card">
+        <div class="card-title">
+          <span>Plano Base & Escala</span>
+          <span id="scaleReadout" style="color:#f3f4f6;">25 px/m</span>
+        </div>
+        <div class="grid-2">
+          <label class="tool-btn" style="justify-content:center;cursor:pointer;">
+            🗺️ Subir Plano
+            <input type="file" id="bgFileInput" accept="image/*" style="display:none;" />
+          </label>
+          <button class="tool-btn" id="btnOpenScale" style="justify-content:center;">📏 Escala</button>
+        </div>
+        <div class="field" style="margin-top:8px;margin-bottom:0;">
+          <label>Holgura Cableado (%)</label>
+          <input type="number" id="slackInput" value="15" min="0" max="100" />
+        </div>
+      </div>
+
+      <div class="card" style="flex:1;overflow-y:auto;">
+        <div class="card-title">
+          <span>Equipos & Sensores</span>
+          <button class="tool-btn" id="btnCloseLeftMob" style="padding:2px 8px;min-height:24px;font-size:11px;">Cerrar</button>
+        </div>
+        <div id="paletteContainer"></div>
+      </div>
+    </aside>
+
+    <!-- Center Canvas -->
+    <div class="cad-center">
+      <div class="cad-toolbar">
+        <button class="tool-btn active" data-tool="select">👆 Seleccionar</button>
+        <button class="tool-btn" data-tool="pan">✋ Mover</button>
+        <button class="tool-btn" data-tool="wall">🧱 Muro</button>
+        <button class="tool-btn" data-tool="cable_utp">🔌 UTP Cat6</button>
+        <button class="tool-btn" data-tool="cable_alarm">🔔 Alarma 4x22</button>
+        <button class="tool-btn" data-tool="cable_power">⚡ Energía</button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn active" id="btnToggleFov">👁️ Conos</button>
+        <button class="tool-btn active" id="btnToggleBadges">🏷️ Fichas</button>
+        <button class="tool-btn" id="btnZoomIn">➕</button>
+        <button class="tool-btn" id="btnZoomOut">➖</button>
+        <button class="tool-btn" id="btnResetView">🎯 Centrar</button>
+      </div>
+
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="cadCanvas"></canvas>
+
+        <!-- Dynamic Banner for Polyline Drawing / Camera Aiming / Calibration -->
+        <div class="floating-banner" id="modeBanner">
+          <span id="modeBannerText" style="font-size:12px;font-weight:700;color:#38bdf8;">Modo activo</span>
+          <button class="tool-btn active" id="btnBannerDone" style="padding:4px 10px;min-height:28px;">✓ Listo</button>
+          <button class="tool-btn" id="btnBannerStepBack" style="padding:4px 10px;min-height:28px;display:none;">↩ Quitar Punto</button>
+          <button class="tool-btn danger" id="btnBannerCancel" style="padding:4px 10px;min-height:28px;">✕ Cancelar</button>
+        </div>
+
+        <!-- Quick Selection Action Bar -->
+        <div class="quick-bar" id="quickBar">
+          <span id="quickLabel" style="font-size:12px;font-weight:700;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Elemento</span>
+          <button class="tool-btn" id="btnQuickAim" style="padding:5px 9px;min-height:30px;display:none;">🎯 Apuntar</button>
+          <button class="tool-btn" id="btnQuickAddPt" style="padding:5px 9px;min-height:30px;display:none;">➕ Punto</button>
+          <button class="tool-btn" id="btnQuickInspect" style="padding:5px 9px;min-height:30px;">⚙️ Editar</button>
+          <button class="tool-btn danger" id="btnQuickDelete" style="padding:5px 9px;min-height:30px;">🗑️ Borrar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Inspector & Summary -->
+    <aside class="cad-sidebar-right" id="rightDrawer">
+      <div class="card">
+        <div class="card-title">
+          <span>Inspector de Elemento</span>
+          <button class="tool-btn" id="btnCloseRightMob" style="padding:2px 8px;min-height:24px;font-size:11px;">Cerrar</button>
+        </div>
+        <div id="inspectorBody">
+          <p style="font-size:12px;color:var(--muted);margin:0;">Selecciona un equipo, muro o cable en el plano para editar su posición, orientación o parámetros técnicos opcionales.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Resumen Técnico & Carga</span></div>
+        <div id="techSummaryBody" style="font-size:12px;display:flex;flex-direction:column;gap:5px;"></div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- VIEW 2: QUOTE -->
+  <section class="view-section" id="view-quote">
+    <div class="scroll-page">
+      <div class="container-max">
+        <div class="card no-print" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <label style="font-size:12px;display:flex;align-items:center;gap:5px;">
+              <input type="checkbox" id="chkIncludePlan" checked /> Incluir plano CAD
+            </label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:5px;">
+              <input type="checkbox" id="chkIncludeSpecs" checked /> Fichas técnicas
+            </label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:5px;">
+              IVA %:
+              <input type="number" id="quoteIvaInput" value="19" min="0" max="30" style="width:58px;background:#0f172a;color:#fff;border:1px solid var(--border);border-radius:6px;padding:4px;" />
+            </label>
+            <label style="font-size:12px;display:flex;align-items:center;gap:5px;">
+              Descuento COP:
+              <input type="number" id="quoteDiscountInput" value="0" min="0" step="5000" style="width:95px;background:#0f172a;color:#fff;border:1px solid var(--border);border-radius:6px;padding:4px;" />
+            </label>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button class="tool-btn" id="btnAddManualLine">➕ Ítem Manual</button>
+            <button class="tool-btn" id="btnResetOverrides">↺ Restaurar Originales</button>
+            <button class="tool-btn active" id="btnCopyWhatsapp">📲 Copiar WhatsApp</button>
+            <button class="tool-btn" id="btnPrintQuote">🖨️ Imprimir / PDF</button>
+          </div>
+        </div>
+
+        <div class="card no-print">
+          <div class="grid-3">
+            <div class="field" style="margin:0;">
+              <label>Cliente / Razón Social</label>
+              <input type="text" id="clientNameInput" value="Cliente Proyecto Seguridad" />
+            </div>
+            <div class="field" style="margin:0;">
+              <label>NIT / Cédula Cliente</label>
+              <input type="text" id="clientIdInput" placeholder="Opcional" />
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Proyecto / Sede</label>
+              <input type="text" id="projectTitleInput" value="Sistema Integral de Seguridad Electrónica" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Printable Document -->
+        <div class="quote-paper" id="quoteDocument"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: CATALOG -->
+  <section class="view-section" id="view-catalog">
+    <div class="scroll-page">
+      <div class="container-max">
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong style="font-size:14px;">Catálogo Base de Equipos y Materiales (COP)</strong>
+            <div style="font-size:12px;color:var(--muted);">Los cambios aquí afectan nuevos proyectos; en la pestaña Cotización puedes editar ítems puntuales sin alterar esta base.</div>
+          </div>
+          <button class="tool-btn active" id="btnNewCatalogItem">➕ Nuevo Equipo</button>
+        </div>
+        <div class="card" style="overflow-x:auto;">
+          <table class="cat-table" id="catalogTable"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: COMPANY BRANDING & QUOTE STYLE -->
+  <section class="view-section" id="view-company">
+    <div class="scroll-page">
+      <div class="container-max">
+        <div class="card">
+          <div class="card-title"><span>Identidad de Empresa & Logo</span></div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Nombre de la Empresa</label>
+              <input type="text" id="compName" />
+            </div>
+            <div class="field">
+              <label>NIT / RUT</label>
+              <input type="text" id="compNit" />
+            </div>
+            <div class="field">
+              <label>Eslogan / Especialidad</label>
+              <input type="text" id="compTagline" />
+            </div>
+            <div class="field">
+              <label>Teléfono / WhatsApp</label>
+              <input type="text" id="compPhone" />
+            </div>
+            <div class="field">
+              <label>Correo / Sitio Web</label>
+              <input type="text" id="compWeb" />
+            </div>
+            <div class="field">
+              <label>Ciudad / Dirección</label>
+              <input type="text" id="compCity" />
+            </div>
+            <div class="field">
+              <label>Nombre del Firmante / Ingeniero</label>
+              <input type="text" id="compSigner" />
+            </div>
+            <div class="field">
+              <label>Cargo del Firmante</label>
+              <input type="text" id="compRole" />
+            </div>
+          </div>
+          <div class="grid-2" style="align-items:center;margin-top:6px;">
+            <div class="field">
+              <label>Logo Corporativo (PNG / JPG / SVG)</label>
+              <input type="file" id="compLogoFile" accept="image/*" />
+            </div>
+            <div class="field">
+              <label>Color Corporativo</label>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input type="color" id="compColor" style="width:52px;height:36px;padding:2px;" />
+                <button class="tool-btn danger" id="btnClearLogo">Quitar Logo</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Presentación Visual de la Cotización</span></div>
+          <div class="grid-3">
+            <div class="field">
+              <label>Estilo de Encabezado</label>
+              <select id="compHeaderStyle">
+                <option value="modern">Corporativo Moderno</option>
+                <option value="classic">Ejecutivo Clásico</option>
+                <option value="compact">Compacto Técnico</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Formato de Tabla de Ítems</label>
+              <select id="compTableMode">
+                <option value="detailed">Detallado (Unitario + Total)</option>
+                <option value="grouped">Agrupado por Categoría</option>
+                <option value="executive">Ejecutivo (Solo Total General)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Validez Oferta (Días)</label>
+              <input type="number" id="compValidity" min="1" max="120" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Forma de Pago</label>
+              <input type="text" id="compPayment" />
+            </div>
+            <div class="field">
+              <label>Garantía y Notas Comerciales</label>
+              <input type="text" id="compWarranty" />
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:6px;font-size:12px;">
+            <label><input type="checkbox" id="compShowPower" checked /> Mostrar resumen de carga eléctrica</label>
+            <label><input type="checkbox" id="compShowSign" checked /> Mostrar bloque de firmas</label>
+          </div>
+          <div style="margin-top:12px;">
+            <button class="tool-btn active" id="btnSaveCompany">💾 Guardar Configuración</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="mobile-nav" id="mobileNav">
+  <button class="mob-btn active" data-mob="cad">📐<span>Plano</span></button>
+  <button class="mob-btn" data-mob="palette">📷<span>Equipos</span></button>
+  <button class="mob-btn" data-mob="inspector">⚙️<span>Inspector</span></button>
+  <button class="mob-btn" data-mob="quote">📄<span>Cotizar</span></button>
+  <button class="mob-btn" data-mob="catalog">📦<span>Catálogo</span></button>
+  <button class="mob-btn" data-mob="company">🏢<span>Empresa</span></button>
+</nav>
+
+<!-- Scale Modal -->
+<div class="modal-backdrop" id="scaleModal">
+  <div class="modal-box">
+    <div class="card-title"><span>Calibrar Escala del Plano</span></div>
+    <p style="font-size:12px;color:var(--muted);">Define cuántos píxeles equivalen a 1 metro real, o usa el modo de calibración en el plano.</p>
+    <div class="field">
+      <label>Píxeles por Metro (px/m)</label>
+      <input type="number" id="pxPerMeterInput" min="5" max="300" step="1" value="25" />
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+      <button class="tool-btn" id="btnCloseScaleModal">Cerrar</button>
+      <button class="tool-btn active" id="btnApplyScale">Aplicar Escala</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Catalog Item Modal -->
+<div class="modal-backdrop" id="newItemModal">
+  <div class="modal-box">
+    <div class="card-title"><span>Agregar Equipo al Catálogo</span></div>
+    <div class="field"><label>Nombre del Equipo</label><input type="text" id="niName" placeholder="Ej. Cámara Domo IP 4MP ColorVu" /></div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Categoría</label>
+        <select id="niCat">
+          <option value="CCTV">CCTV</option>
+          <option value="Alarmas">Alarmas</option>
+          <option value="Acceso">Control de Acceso</option>
+          <option value="Materiales">Materiales / Mano de Obra</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Tipo de Ícono / Visual</label>
+        <select id="niKind">
+          <option value="cam_dome">Cámara Domo (Cono)</option>
+          <option value="cam_bullet">Cámara Bullet (Cono)</option>
+          <option value="cam_ptz">Cámara PTZ 360°</option>
+          <option value="nvr">NVR / DVR / Rack</option>
+          <option value="pir">Sensor PIR (Cono)</option>
+          <option value="alarm_panel">Panel Alarma / Teclado</option>
+          <option value="mag_contact">Contacto Magnético / Sirena</option>
+          <option value="biometric">Biométrico / Lector</option>
+          <option value="maglock">Electroimán / Cantonera</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Descripción Comercial</label><input type="text" id="niDesc" placeholder="Especificación para cotización" /></div>
+    <div class="grid-2">
+      <div class="field"><label>Precio Venta Unitario (COP)</label><input type="number" id="niPrice" value="180000" step="1000" /></div>
+      <div class="field"><label>Ángulo Visual Predet. (°)</label><input type="number" id="niFov" value="95" min="0" max="360" /></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+      <button class="tool-btn" id="btnCloseNewItem">Cancelar</button>
+      <button class="tool-btn active" id="btnSaveNewItem">Guardar Equipo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  const STORAGE_COMPANY = "securcad_company_v1";
+  const STORAGE_CATALOG = "securcad_catalog_v1";
+
+  const defaultCompany = {
+    name: "JM Soluciones Tecnológicas SAS (SOTEC)",
+    nit: "901.000.000-0",
+    tagline: "Seguridad Electrónica, Redes, Energía Solar y Automatización",
+    phone: "+57 300 000 0000",
+    web: "tecservicespro.com",
+    city: "Turbaco / Cartagena, Bolívar - Colombia",
+    signer: "Jofiel Ricardo Puello Monrroy",
+    role: "Representante Legal / Ingeniero de Proyectos",
+    color: "#0284c7",
+    logo: "",
+    headerStyle: "modern",
+    tableMode: "detailed",
+    validity: 15,
+    payment: "50% anticipo al aprobar, 50% contra entrega y puesta en marcha",
+    warranty: "12 meses de garantía en equipos e instalación por defectos de fábrica",
+    showPower: true,
+    showSign: true
+  };
+
+  const defaultCatalog = [
+    { id: "cam_dome_2mp", cat: "CCTV", kind: "cam_dome", name: "Cámara Domo Full HD 2MP ColorVu", desc: "Lente fijo 2.8mm, luz blanca 24/7, IP67", price: 145000, fov: 98, range: 14, specs: { voltage: "12V DC", watts: "4.5W", mode: "ColorVu", lens: "2.8mm", ip: "IP67", channel: "" } },
+    { id: "cam_bullet_4mp", cat: "CCTV", kind: "cam_bullet", name: "Cámara Bullet IP 4MP PoE IR", desc: "Lente 3.6mm, alcance IR 30m, carcasa metálica IP67", price: 235000, fov: 82, range: 20, specs: { voltage: "PoE 48V", watts: "6.5W", mode: "IR Nocturno", lens: "3.6mm", ip: "IP67", channel: "" } },
+    { id: "cam_ptz_360", cat: "CCTV", kind: "cam_ptz", name: "Cámara Domo PTZ 360° Zoom Óptico", desc: "Seguimiento automático, giro 360°, alcance 50m", price: 890000, fov: 360, range: 24, specs: { voltage: "12V DC / PoE+", watts: "18W", mode: "Auto-Tracking", lens: "Varifocal", ip: "IP66", channel: "" } },
+    { id: "nvr_8ch", cat: "CCTV", kind: "nvr", name: "Grabador NVR/XVR 8 Canales + Disco 1TB", desc: "Soporta analítica SMD, visualización móvil P2P", price: 540000, fov: 0, range: 0, specs: { voltage: "12V DC", watts: "15W", mode: "Grabación 24/7", lens: "", ip: "Interior", channel: "NVR-1" } },
+    { id: "pir_dual", cat: "Alarmas", kind: "pir", name: "Sensor Movimiento PIR + Microondas", desc: "Inmunidad mascotas 20kg, doble tecnología anti-falsas alarmas", price: 95000, fov: 90, range: 12, specs: { voltage: "12V DC", watts: "0.4W", mode: "PIR+MW", lens: "90°", ip: "Interior", channel: "Z01" } },
+    { id: "alarm_panel", cat: "Alarmas", kind: "alarm_panel", name: "Central Alarma Híbrida + Teclado + Batería", desc: "Comunicador IP/GPRS, respaldo batería 12V 7Ah, sirena 30W", price: 480000, fov: 0, range: 0, specs: { voltage: "110V AC / 12V", watts: "12W", mode: "Armado Total/Parcial", lens: "", ip: "Interior", channel: "CENTRAL" } },
+    { id: "mag_contact", cat: "Alarmas", kind: "mag_contact", name: "Contacto Magnético Pesado Cortina/Puerta", desc: "Carcasa aluminio blindada para puerta metálica o acceso", price: 38000, fov: 0, range: 0, specs: { voltage: "Lazo NC", watts: "0W", mode: "NC", lens: "", ip: "IP65", channel: "Z02" } },
+    { id: "bio_reader", cat: "Acceso", kind: "biometric", name: "Terminal Biométrico Facial / Huella / RFID", desc: "Control de acceso y asistencia IP, relé salida cerradura", price: 460000, fov: 0, range: 0, specs: { voltage: "12V DC", watts: "6W", mode: "Facial+RFID", lens: "", ip: "IP54", channel: "ACC-1" } },
+    { id: "maglock_600", cat: "Acceso", kind: "maglock", name: "Electroimán 600 Lbs + Soporte ZL + Botón", desc: "Incluye soporte en Z/L y botón de salida sin contacto", price: 245000, fov: 0, range: 0, specs: { voltage: "12V DC", watts: "5.5W", mode: "Fail-Safe NC", lens: "", ip: "Interior", channel: "PUERTA-1" } }
+  ];
+
+  const unitRates = {
+    cable_utp: { name: "Cable UTP Cat6 100% Cobre (por metro)", desc: "Tendido estructurado categoría 6 certificado", price: 3200 },
+    cable_alarm: { name: "Cable Blindado Alarma 4x22 AWG (por metro)", desc: "Conductor flexible para sensores y lazos de alarma", price: 2400 },
+    cable_power: { name: "Cable Encauchetado Energía 2x16 AWG (por metro)", desc: "Alimentación eléctrica 12V/24V/110V", price: 3800 },
+    junction_box: { name: "Caja de Paso Estanca IP65 + Conectores", desc: "Protección de empalmes, baluns/RJ45 y fuente individual", price: 18000 },
+    labor_point: { name: "Mano de Obra Instalación, Ponchado y Configuración", desc: "Montaje, canalización, configuración app móvil y pruebas", price: 65000 }
+  };
+
+  let company = loadJSON(STORAGE_COMPANY, defaultCompany);
+  let catalog = loadJSON(STORAGE_CATALOG, defaultCatalog);
+
+  const state = {
+    view: "cad",
+    tool: "select", // select, pan, wall, cable_utp, cable_alarm, cable_power, place
+    placeCatalogId: null,
+    pxPerMeter: 25,
+    slackPct: 15,
+    showFov: true,
+    showBadges: true,
+    bgImage: null,
+    cam: { x: 80, y: 60, zoom: 1 },
+    walls: [
+      { id: "w1", x1: 80, y1: 80, x2: 520, y2: 80 },
+      { id: "w2", x1: 520, y1: 80, x2: 520, y2: 360 },
+      { id: "w3", x1: 520, y1: 360, x2: 80, y2: 360 },
+      { id: "w4", x1: 80, y1: 360, x2: 80, y2: 80 }
+    ],
+    cables: [],
+    devices: [],
+    selected: null, // { type: 'device'|'wall'|'cable', id: string }
+    activePolyline: null, // { type: 'cable_utp'..., points: [{x,y}] }
+    aimingDeviceId: null,
+    dragState: null,
+    history: [],
+    quoteOverrides: {}, // key -> { name, desc, price }
+    manualLines: [],
+    planSnapshot: ""
+  };
+
+  function loadJSON(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? Object.assign(Array.isArray(fallback) ? [] : {}, fallback, JSON.parse(raw)) : JSON.parse(JSON.stringify(fallback));
+    } catch (e) {
+      return JSON.parse(JSON.stringify(fallback));
+    }
+  }
+
+  function saveJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  function uid(prefix) {
+    return prefix + "_" + Math.random().toString(36).slice(2, 8);
+  }
+
+  function formatCOP(n) {
+    return "$" + Math.round(Number(n) || 0).toLocaleString("es-CO");
+  }
+
+  function pushHistory() {
+    state.history.push(JSON.stringify({
+      walls: state.walls,
+      cables: state.cables,
+      devices: state.devices
+    }));
+    if (state.history.length > 25) state.history.shift();
+  }
+
+  function undo() {
+    if (!state.history.length) return;
+    const prev = JSON.parse(state.history.pop());
+    state.walls = prev.walls;
+    state.cables = prev.cables;
+    state.devices = prev.devices;
+    state.selected = null;
+    state.aimingDeviceId = null;
+    state.activePolyline = null;
+    syncUI();
+  }
+
+  /* ================= CANVAS & GEOMETRY ================= */
+  const canvas = document.getElementById("cadCanvas");
+  const ctx = canvas.getContext("2d");
+  const canvasWrap = document.getElementById("canvasWrap");
+
+  function resizeCanvas() {
+    const rect = canvasWrap.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(300, rect.width * dpr);
+    canvas.height = Math.max(300, rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    renderCanvas();
+  }
+  window.addEventListener("resize", resizeCanvas);
+
+  function screenToWorld(sx, sy) {
+    return {
+      x: (sx - state.cam.x) / state.cam.zoom,
+      y: (sy - state.cam.y) / state.cam.zoom
+    };
+  }
+
+  function snapGrid(val) {
+    const step = state.pxPerMeter / 2; // 0.5m snap
+    return Math.round(val / step) * step;
+  }
+
+  function dist(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  function distToSegment(p, v, w) {
+    const l2 = (v.x - w.x) ** 2 + (v.y - w.y) ** 2;
+    if (l2 === 0) return dist(p, v);
+    let t = ((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2;
+    t = Math.max(0, Math.min(1, t));
+    return dist(p, { x: v.x + t * (w.x - v.x), y: v.y + t * (w.y - v.y) });
+  }
+
+  function cableLengthMeters(cable) {
+    let px = 0;
+    for (let i = 0; i < cable.points.length - 1; i++) {
+      px += dist(cable.points[i], cable.points[i + 1]);
+    }
+    const baseM = px / state.pxPerMeter;
+    return baseM * (1 + (Number(state.slackPct) || 0) / 100);
+  }
+
+  function getCableColor(type) {
+    if (type === "cable_utp") return "#38bdf8";
+    if (type === "cable_alarm") return "#f59e0b";
+    return "#f43f5e";
+  }
+
+  function getCableLabel(type) {
+    if (type === "cable_utp") return "UTP Cat6";
+    if (type === "cable_alarm") return "Alarma 4x22";
+    return "Energía";
+  }
+
+  function renderSceneToContext(targetCtx, width, height, camOverride, isPrintLight) {
+    const cam = camOverride || state.cam;
+    targetCtx.save();
+    targetCtx.fillStyle = isPrintLight ? "#f8fafc" : "#080d19";
+    targetCtx.fillRect(0, 0, width, height);
+
+    targetCtx.translate(cam.x, cam.y);
+    targetCtx.scale(cam.zoom, cam.zoom);
+
+    // Grid
+    const step = state.pxPerMeter;
+    const startX = Math.floor((-cam.x / cam.zoom) / step) * step - step;
+    const endX = startX + (width / cam.zoom) + step * 3;
+    const startY = Math.floor((-cam.y / cam.zoom) / step) * step - step;
+    const endY = startY + (height / cam.zoom) + step * 3;
+
+    targetCtx.strokeStyle = isPrintLight ? "rgba(148,163,184,0.28)" : "rgba(51,65,85,0.35)";
+    targetCtx.lineWidth = 1 / cam.zoom;
+    targetCtx.beginPath();
+    for (let x = startX; x <= endX; x += step) {
+      targetCtx.moveTo(x, startY);
+      targetCtx.lineTo(x, endY);
+    }
+    for (let y = startY; y <= endY; y += step) {
+      targetCtx.moveTo(startX, y);
+      targetCtx.lineTo(endX, y);
+    }
+    targetCtx.stroke();
+
+    // Background image
+    if (state.bgImage) {
+      targetCtx.globalAlpha = isPrintLight ? 0.85 : 0.72;
+      targetCtx.drawImage(state.bgImage, 0, 0);
+      targetCtx.globalAlpha = 1;
+    }
+
+    // Walls
+    state.walls.forEach(w => {
+      const isSel = !isPrintLight && state.selected && state.selected.type === "wall" && state.selected.id === w.id;
+      targetCtx.strokeStyle = isSel ? "#22d3ee" : (isPrintLight ? "#1e293b" : "#cbd5e1");
+      targetCtx.lineWidth = isSel ? 6 : 5;
+      targetCtx.lineCap = "round";
+      targetCtx.beginPath();
+      targetCtx.moveTo(w.x1, w.y1);
+      targetCtx.lineTo(w.x2, w.y2);
+      targetCtx.stroke();
+    });
+
+    // Cables
+    state.cables.forEach(c => {
+      if (c.points.length < 2) return;
+      const isSel = !isPrintLight && state.selected && state.selected.type === "cable" && state.selected.id === c.id;
+      const col = getCableColor(c.type);
+      targetCtx.strokeStyle = col;
+      targetCtx.lineWidth = isSel ? 4 : 2.6;
+      targetCtx.setLineDash(c.type === "cable_alarm" ? [7, 5] : []);
+      targetCtx.beginPath();
+      targetCtx.moveTo(c.points[0].x, c.points[0].y);
+      for (let i = 1; i < c.points.length; i++) {
+        targetCtx.lineTo(c.points[i].x, c.points[i].y);
+      }
+      targetCtx.stroke();
+      targetCtx.setLineDash([]);
+
+      // Length tag at midpoint
+      const midIdx = Math.floor((c.points.length - 1) / 2);
+      const pA = c.points[midIdx], pB = c.points[midIdx + 1];
+      const mx = (pA.x + pB.x) / 2, my = (pA.y + pB.y) / 2;
+      const label = `${getCableLabel(c.type)} (${cableLengthMeters(c).toFixed(1)}m)`;
+      targetCtx.font = "bold 10px sans-serif";
+      const tw = targetCtx.measureText(label).width + 8;
+      targetCtx.fillStyle = isPrintLight ? "rgba(255,255,255,0.9)" : "rgba(15,23,42,0.9)";
+      targetCtx.fillRect(mx - tw / 2, my - 9, tw, 16);
+      targetCtx.fillStyle = isPrintLight ? "#0f172a" : col;
+      targetCtx.fillText(label, mx - tw / 2 + 4, my + 3);
+
+      // Draggable Vertex & Midpoint Handles when selected
+      if (isSel) {
+        c.points.forEach(pt => {
+          targetCtx.fillStyle = "#ffffff";
+          targetCtx.strokeStyle = col;
+          targetCtx.lineWidth = 2.5;
+          targetCtx.beginPath();
+          targetCtx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.stroke();
+        });
+        for (let i = 0; i < c.points.length - 1; i++) {
+          const mid = { x: (c.points[i].x + c.points[i + 1].x) / 2, y: (c.points[i].y + c.points[i + 1].y) / 2 };
+          targetCtx.fillStyle = "#0284c7";
+          targetCtx.beginPath();
+          targetCtx.arc(mid.x, mid.y, 6, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.fillStyle = "#fff";
+          targetCtx.font = "bold 10px sans-serif";
+          targetCtx.fillText("+", mid.x - 3, mid.y + 3.5);
+        }
+      }
+    });
+
+    // Active Polyline Being Drawn
+    if (!isPrintLight && state.activePolyline && state.activePolyline.points.length > 0) {
+      const pts = state.activePolyline.points;
+      const col = getCableColor(state.activePolyline.type);
+      targetCtx.strokeStyle = col;
+      targetCtx.lineWidth = 3;
+      targetCtx.beginPath();
+      targetCtx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) targetCtx.lineTo(pts[i].x, pts[i].y);
+      if (state.activePolyline.cursor) targetCtx.lineTo(state.activePolyline.cursor.x, state.activePolyline.cursor.y);
+      targetCtx.stroke();
+      pts.forEach((pt, idx) => {
+        targetCtx.fillStyle = idx === 0 ? "#10b981" : "#fff";
+        targetCtx.beginPath();
+        targetCtx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+        targetCtx.fill();
+      });
+    }
+
+    // Active Wall Being Drawn
+    if (!isPrintLight && state.dragState && state.dragState.mode === "draw_wall") {
+      const d = state.dragState;
+      targetCtx.strokeStyle = "#22d3ee";
+      targetCtx.lineWidth = 4;
+      targetCtx.setLineDash([6, 4]);
+      targetCtx.beginPath();
+      targetCtx.moveTo(d.x1, d.y1);
+      targetCtx.lineTo(d.x2, d.y2);
+      targetCtx.stroke();
+      targetCtx.setLineDash([]);
+    }
+
+    // Devices & FOV Cones
+    state.devices.forEach(dev => {
+      const isSel = !isPrintLight && state.selected && state.selected.type === "device" && state.selected.id === dev.id;
+      const isAiming = !isPrintLight && state.aimingDeviceId === dev.id;
+      const rad = (dev.angle || 0) * Math.PI / 180;
+      const fovRad = ((dev.fov || 0) * Math.PI) / 180;
+      const rPx = (dev.range || 12) * state.pxPerMeter;
+
+      // FOV Cone
+      if (state.showFov && dev.fov > 0) {
+        const modeStr = (dev.specs && dev.specs.mode) || "";
+        let fillCol = "rgba(6, 182, 212, 0.16)";
+        let strokeCol = "rgba(6, 182, 212, 0.55)";
+        if (modeStr.includes("ColorVu")) {
+          fillCol = "rgba(245, 158, 11, 0.18)";
+          strokeCol = "rgba(245, 158, 11, 0.65)";
+        } else if (modeStr.includes("IR")) {
+          fillCol = "rgba(139, 92, 246, 0.17)";
+          strokeCol = "rgba(139, 92, 246, 0.65)";
+        } else if (dev.kind === "pir") {
+          fillCol = "rgba(16, 185, 129, 0.16)";
+          strokeCol = "rgba(16, 185, 129, 0.6)";
+        }
+
+        targetCtx.fillStyle = fillCol;
+        targetCtx.strokeStyle = strokeCol;
+        targetCtx.lineWidth = 1.4;
+        targetCtx.beginPath();
+        if (dev.fov >= 360) {
+          targetCtx.arc(dev.x, dev.y, rPx, 0, Math.PI * 2);
+        } else {
+          targetCtx.moveTo(dev.x, dev.y);
+          targetCtx.arc(dev.x, dev.y, rPx, rad - fovRad / 2, rad + fovRad / 2);
+          targetCtx.closePath();
+        }
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        // Sightline while aiming or selected
+        if (isSel || isAiming) {
+          const hx = dev.x + Math.cos(rad) * rPx;
+          const hy = dev.y + Math.sin(rad) * rPx;
+          targetCtx.strokeStyle = isAiming ? "#f59e0b" : "#ffffff";
+          targetCtx.lineWidth = 2;
+          targetCtx.setLineDash([4, 3]);
+          targetCtx.beginPath();
+          targetCtx.moveTo(dev.x, dev.y);
+          targetCtx.lineTo(hx, hy);
+          targetCtx.stroke();
+          targetCtx.setLineDash([]);
+
+          // Aim handle
+          targetCtx.fillStyle = isAiming ? "#f59e0b" : "#ffffff";
+          targetCtx.strokeStyle = "#0f172a";
+          targetCtx.lineWidth = 2;
+          targetCtx.beginPath();
+          targetCtx.arc(hx, hy, 8, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.stroke();
+        }
+      }
+
+      // Device Body
+      targetCtx.save();
+      targetCtx.translate(dev.x, dev.y);
+      if (isSel || isAiming) {
+        targetCtx.strokeStyle = isAiming ? "#f59e0b" : "#22d3ee";
+        targetCtx.lineWidth = 2.5;
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, 18, 0, Math.PI * 2);
+        targetCtx.stroke();
+      }
+
+      // Colored Icon Circle
+      let devCol = "#0284c7";
+      if (dev.cat === "Alarmas") devCol = "#d97706";
+      if (dev.cat === "Acceso") devCol = "#059669";
+      targetCtx.fillStyle = devCol;
+      targetCtx.strokeStyle = "#ffffff";
+      targetCtx.lineWidth = 2;
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, 13, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.stroke();
+
+      // Direction pointer triangle
+      if (dev.fov > 0 && dev.fov < 360) {
+        targetCtx.save();
+        targetCtx.rotate(rad);
+        targetCtx.fillStyle = "#ffffff";
+        targetCtx.beginPath();
+        targetCtx.moveTo(11, 0);
+        targetCtx.lineTo(4, -4);
+        targetCtx.lineTo(4, 4);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.restore();
+      }
+
+      // Short Symbol Text
+      targetCtx.fillStyle = "#ffffff";
+      targetCtx.font = "bold 9px sans-serif";
+      targetCtx.textAlign = "center";
+      targetCtx.textBaseline = "middle";
+      const sym = dev.kind.startsWith("cam") ? "CAM" : dev.kind === "pir" ? "PIR" : dev.kind === "nvr" ? "NVR" : dev.cat === "Acceso" ? "ACC" : "ALM";
+      targetCtx.fillText(sym, 0, 0);
+      targetCtx.restore();
+
+      // Label & Optional Technical Badges
+      const titleText = dev.customName || dev.name;
+      targetCtx.font = "bold 10px sans-serif";
+      targetCtx.textAlign = "center";
+      targetCtx.fillStyle = isPrintLight ? "#0f172a" : "#f8fafc";
+      targetCtx.fillText(titleText.slice(0, 26), dev.x, dev.y + 23);
+
+      if (state.showBadges && dev.specs) {
+        const parts = [];
+        if (dev.specs.channel) parts.push(`[${dev.specs.channel}]`);
+        if (dev.specs.voltage) parts.push(dev.specs.voltage);
+        if (dev.specs.mode) parts.push(dev.specs.mode);
+        if (dev.specs.lens) parts.push(dev.specs.lens);
+        if (parts.length) {
+          const badgeStr = parts.join(" · ");
+          targetCtx.font = "600 9px sans-serif";
+          const bw = targetCtx.measureText(badgeStr).width + 8;
+          targetCtx.fillStyle = isPrintLight ? "rgba(226,232,240,0.95)" : "rgba(15,23,42,0.88)";
+          targetCtx.fillRect(dev.x - bw / 2, dev.y + 27, bw, 14);
+          targetCtx.fillStyle = isPrintLight ? "#0369a1" : "#38bdf8";
+          targetCtx.fillText(badgeStr, dev.x, dev.y + 37);
+        }
+      }
+    });
+
+    targetCtx.restore();
+  }
+
+  function renderCanvas() {
+    const rect = canvasWrap.getBoundingClientRect();
+    renderSceneToContext(ctx, rect.width, rect.height, state.cam, false);
+  }
+
+  function captureFloorplanSnapshot() {
+    const off = document.createElement("canvas");
+    off.width = 960;
+    off.height = 520;
+    const octx = off.getContext("2d");
+
+    // Compute bounding box of all elements
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    state.walls.forEach(w => {
+      minX = Math.min(minX, w.x1, w.x2); minY = Math.min(minY, w.y1, w.y2);
+      maxX = Math.max(maxX, w.x1, w.x2); maxY = Math.max(maxY, w.y1, w.y2);
+    });
+    state.cables.forEach(c => c.points.forEach(p => {
+      minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
+    }));
+    state.devices.forEach(d => {
+      const r = state.showFov && d.fov > 0 ? (d.range || 10) * state.pxPerMeter * 0.65 : 35;
+      minX = Math.min(minX, d.x - r); minY = Math.min(minY, d.y - r);
+      maxX = Math.max(maxX, d.x + r); maxY = Math.max(maxY, d.y + r);
+    });
+    if (state.bgImage) {
+      minX = Math.min(minX, 0); minY = Math.min(minY, 0);
+      maxX = Math.max(maxX, state.bgImage.width); maxY = Math.max(maxY, state.bgImage.height);
+    }
+    if (!isFinite(minX)) { minX = 0; minY = 0; maxX = 600; maxY = 400; }
+
+    const pad = 45;
+    const bw = Math.max(120, (maxX - minX) + pad * 2);
+    const bh = Math.max(120, (maxY - minY) + pad * 2);
+    const zoom = Math.min(off.width / bw, off.height / bh, 1.6);
+    const cam = {
+      zoom,
+      x: (off.width - (maxX - minX) * zoom) / 2 - minX * zoom,
+      y: (off.height - (maxY - minY) * zoom) / 2 - minY * zoom
+    };
+    renderSceneToContext(octx, off.width, off.height, cam, true);
+    state.planSnapshot = off.toDataURL("image/png");
+  }
+
+  /* ================= CANVAS INTERACTION (MOUSE & TOUCH) ================= */
+  let pinchStartDist = null;
+  let pinchStartZoom = 1;
+
+  function getCanvasPos(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    return { sx: clientX - r.left, sy: clientY - r.top };
+  }
+
+  function findHit(worldPt) {
+    const hitRadius = 22 / state.cam.zoom;
+
+    // 1. Check FOV Aim handle of selected device first
+    if (state.selected && state.selected.type === "device") {
+      const dev = state.devices.find(d => d.id === state.selected.id);
+      if (dev && dev.fov > 0) {
+        const rad = (dev.angle || 0) * Math.PI / 180;
+        const rPx = (dev.range || 12) * state.pxPerMeter;
+        const hx = dev.x + Math.cos(rad) * rPx;
+        const hy = dev.y + Math.sin(rad) * rPx;
+        if (dist(worldPt, { x: hx, y: hy }) <= hitRadius * 1.2) {
+          return { kind: "aim_handle", device: dev };
+        }
+      }
+    }
+
+    // 2. Check vertices / midpoints of selected cable
+    if (state.selected && state.selected.type === "cable") {
+      const cab = state.cables.find(c => c.id === state.selected.id);
+      if (cab) {
+        for (let i = 0; i < cab.points.length; i++) {
+          if (dist(worldPt, cab.points[i]) <= hitRadius) {
+            return { kind: "cable_vertex", cable: cab, index: i };
+          }
+        }
+        for (let i = 0; i < cab.points.length - 1; i++) {
+          const mid = { x: (cab.points[i].x + cab.points[i + 1].x) / 2, y: (cab.points[i].y + cab.points[i + 1].y) / 2 };
+          if (dist(worldPt, mid) <= hitRadius) {
+            return { kind: "cable_midpoint", cable: cab, index: i + 1 };
+          }
+        }
+      }
+    }
+
+    // 3. Devices
+    for (let i = state.devices.length - 1; i >= 0; i--) {
+      if (dist(worldPt, state.devices[i]) <= hitRadius) {
+        return { kind: "device", device: state.devices[i] };
+      }
+    }
+
+    // 4. Cables
+    for (let i = state.cables.length - 1; i >= 0; i--) {
+      const cab = state.cables[i];
+      for (let j = 0; j < cab.points.length - 1; j++) {
+        if (distToSegment(worldPt, cab.points[j], cab.points[j + 1]) <= hitRadius * 0.8) {
+          return { kind: "cable", cable: cab };
+        }
+      }
+    }
+
+    // 5. Walls
+    for (let i = state.walls.length - 1; i >= 0; i--) {
+      const w = state.walls[i];
+      if (distToSegment(worldPt, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }) <= hitRadius * 0.8) {
+        return { kind: "wall", wall: w };
+      }
+    }
+
+    return null;
+  }
+
+  function handlePointerDown(sx, sy) {
+    const wp = screenToWorld(sx, sy);
+
+    // If currently in tap-to-aim mode for a newly placed camera/sensor
+    if (state.aimingDeviceId) {
+      const dev = state.devices.find(d => d.id === state.aimingDeviceId);
+      if (dev) {
+        dev.angle = Math.round((Math.atan2(wp.y - dev.y, wp.x - dev.x) * 180) / Math.PI);
+        state.aimingDeviceId = null;
+        syncUI();
+        return;
+      }
+    }
+
+    // Place device tool
+    if (state.tool === "place" && state.placeCatalogId) {
+      const item = catalog.find(c => c.id === state.placeCatalogId);
+      if (!item) return;
+      pushHistory();
+      const newDev = {
+        id: uid("dev"),
+        catalogId: item.id,
+        cat: item.cat,
+        kind: item.kind,
+        name: item.name,
+        customName: "",
+        customPrice: null,
+        x: snapGrid(wp.x),
+        y: snapGrid(wp.y),
+        angle: 0,
+        fov: item.fov || 0,
+        range: item.range || 12,
+        specs: JSON.parse(JSON.stringify(item.specs || {}))
+      };
+      state.devices.push(newDev);
+      state.selected = { type: "device", id: newDev.id };
+      setTool("select");
+
+      // Enable immediate drag-to-aim or tap-to-aim for directional devices
+      if (newDev.fov > 0 && newDev.fov < 360) {
+        state.aimingDeviceId = newDev.id;
+        state.dragState = { mode: "placing_aim", device: newDev, startSx: sx, startSy: sy, moved: false };
+      }
+      syncUI();
+      return;
+    }
+
+    // Cable polyline drawing
+    if (state.tool.startsWith("cable_")) {
+      const pt = { x: snapGrid(wp.x), y: snapGrid(wp.y) };
+      if (!state.activePolyline) {
+        state.activePolyline = { type: state.tool, points: [pt], cursor: pt };
+      } else {
+        state.activePolyline.points.push(pt);
+        state.activePolyline.cursor = pt;
+      }
+      syncUI();
+      return;
+    }
+
+    // Wall drawing
+    if (state.tool === "wall") {
+      const x1 = snapGrid(wp.x), y1 = snapGrid(wp.y);
+      state.dragState = { mode: "draw_wall", x1, y1, x2: x1, y2: y1 };
+      renderCanvas();
+      return;
+    }
+
+    // Pan tool
+    if (state.tool === "pan") {
+      state.dragState = { mode: "pan", startSx: sx, startSy: sy, origX: state.cam.x, origY: state.cam.y };
+      return;
+    }
+
+    // Select / Manipulate
+    const hit = findHit(wp);
+    if (!hit) {
+      state.selected = null;
+      state.dragState = { mode: "pan", startSx: sx, startSy: sy, origX: state.cam.x, origY: state.cam.y };
+      syncUI();
+      return;
+    }
+
+    if (hit.kind === "aim_handle") {
+      pushHistory();
+      state.dragState = { mode: "aim_handle", device: hit.device };
+      return;
+    }
+
+    if (hit.kind === "cable_vertex") {
+      pushHistory();
+      state.dragState = { mode: "cable_vertex", cable: hit.cable, index: hit.index };
+      return;
+    }
+
+    if (hit.kind === "cable_midpoint") {
+      pushHistory();
+      hit.cable.points.splice(hit.index, 0, { x: snapGrid(wp.x), y: snapGrid(wp.y) });
+      state.dragState = { mode: "cable_vertex", cable: hit.cable, index: hit.index };
+      syncUI();
+      return;
+    }
+
+    if (hit.kind === "device") {
+      state.selected = { type: "device", id: hit.device.id };
+      pushHistory();
+      state.dragState = { mode: "move_device", device: hit.device, offX: wp.x - hit.device.x, offY: wp.y - hit.device.y };
+      syncUI();
+      return;
+    }
+
+    if (hit.kind === "cable") {
+      state.selected = { type: "cable", id: hit.cable.id };
+      pushHistory();
+      state.dragState = {
+        mode: "move_cable",
+        cable: hit.cable,
+        startWp: wp,
+        origPoints: hit.cable.points.map(p => ({ x: p.x, y: p.y }))
+      };
+      syncUI();
+      return;
+    }
+
+    if (hit.kind === "wall") {
+      state.selected = { type: "wall", id: hit.wall.id };
+      syncUI();
+    }
+  }
+
+  function handlePointerMove(sx, sy) {
+    const wp = screenToWorld(sx, sy);
+
+    if (state.activePolyline) {
+      state.activePolyline.cursor = { x: snapGrid(wp.x), y: snapGrid(wp.y) };
+      renderCanvas();
+    }
+
+    if (state.aimingDeviceId && !state.dragState) {
+      const dev = state.devices.find(d => d.id === state.aimingDeviceId);
+      if (dev) {
+        dev.angle = Math.round((Math.atan2(wp.y - dev.y, wp.x - dev.x) * 180) / Math.PI);
+        renderCanvas();
+      }
+    }
+
+    if (!state.dragState) return;
+    const d = state.dragState;
+
+    if (d.mode === "placing_aim") {
+      if (Math.hypot(sx - d.startSx, sy - d.startSy) > 10) {
+        d.moved = true;
+        d.device.angle = Math.round((Math.atan2(wp.y - d.device.y, wp.x - d.device.x) * 180) / Math.PI);
+        renderCanvas();
+      }
+    } else if (d.mode === "pan") {
+      state.cam.x = d.origX + (sx - d.startSx);
+      state.cam.y = d.origY + (sy - d.startSy);
+      renderCanvas();
+    } else if (d.mode === "draw_wall") {
+      d.x2 = snapGrid(wp.x);
+      d.y2 = snapGrid(wp.y);
+      renderCanvas();
+    } else if (d.mode === "move_device") {
+      d.device.x = snapGrid(wp.x - d.offX);
+      d.device.y = snapGrid(wp.y - d.offY);
+      renderCanvas();
+    } else if (d.mode === "aim_handle") {
+      d.device.angle = Math.round((Math.atan2(wp.y - d.device.y, wp.x - d.device.x) * 180) / Math.PI);
+      const newRange = Math.round(dist(d.device, wp) / state.pxPerMeter);
+      d.device.range = Math.max(3, Math.min(80, newRange));
+      renderCanvas();
+      updateInspector();
+    } else if (d.mode === "cable_vertex") {
+      d.cable.points[d.index] = { x: snapGrid(wp.x), y: snapGrid(wp.y) };
+      renderCanvas();
+      updateTechSummary();
+    } else if (d.mode === "move_cable") {
+      const dx = snapGrid(wp.x - d.startWp.x);
+      const dy = snapGrid(wp.y - d.startWp.y);
+      d.cable.points = d.origPoints.map(p => ({ x: p.x + dx, y: p.y + dy }));
+      renderCanvas();
+    }
+  }
+
+  function handlePointerUp() {
+    if (!state.dragState) return;
+    const d = state.dragState;
+    if (d.mode === "placing_aim" && d.moved) {
+      state.aimingDeviceId = null;
+    } else if (d.mode === "draw_wall") {
+      if (dist({ x: d.x1, y: d.y1 }, { x: d.x2, y: d.y2 }) > 8) {
+        pushHistory();
+        const nw = { id: uid("wall"), x1: d.x1, y1: d.y1, x2: d.x2, y2: d.y2 };
+        state.walls.push(nw);
+        state.selected = { type: "wall", id: nw.id };
+      }
+    }
+    state.dragState = null;
+    syncUI();
+  }
+
+  // Mouse Events
+  canvas.addEventListener("mousedown", e => {
+    const { sx, sy } = getCanvasPos(e.clientX, e.clientY);
+    handlePointerDown(sx, sy);
+  });
+  window.addEventListener("mousemove", e => {
+    const { sx, sy } = getCanvasPos(e.clientX, e.clientY);
+    handlePointerMove(sx, sy);
+  });
+  window.addEventListener("mouseup", handlePointerUp);
+  canvas.addEventListener("dblclick", () => {
+    if (state.activePolyline) finishPolyline();
+  });
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    const { sx, sy } = getCanvasPos(e.clientX, e.clientY);
+    zoomAt(sx, sy, e.deltaY < 0 ? 1.12 : 0.89);
+  }, { passive: false });
+
+  // Touch Events (Single Touch + Pinch-to-Zoom)
+  canvas.addEventListener("touchstart", e => {
+    e.preventDefault();
+    if (e.touches.length === 2) {
+      state.dragState = null;
+      pinchStartDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      pinchStartZoom = state.cam.zoom;
+      return;
+    }
+    if (e.touches.length === 1) {
+      const { sx, sy } = getCanvasPos(e.touches[0].clientX, e.touches[0].clientY);
+      handlePointerDown(sx, sy);
+    }
+  }, { passive: false });
+
+  canvas.addEventListener("touchmove", e => {
+    e.preventDefault();
+    if (e.touches.length === 2 && pinchStartDist) {
+      const curDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      const { sx, sy } = getCanvasPos(midX, midY);
+      const targetZoom = Math.max(0.3, Math.min(3.5, pinchStartZoom * (curDist / pinchStartDist)));
+      zoomAt(sx, sy, targetZoom / state.cam.zoom);
+      return;
+    }
+    if (e.touches.length === 1) {
+      const { sx, sy } = getCanvasPos(e.touches[0].clientX, e.touches[0].clientY);
+      handlePointerMove(sx, sy);
+    }
+  }, { passive: false });
+
+  canvas.addEventListener("touchend", e => {
+    if (e.touches.length < 2) pinchStartDist = null;
+    if (e.touches.length === 0) handlePointerUp();
+  });
+
+  function zoomAt(sx, sy, factor) {
+    const newZoom = Math.max(0.3, Math.min(3.5, state.cam.zoom * factor));
+    const applied = newZoom / state.cam.zoom;
+    state.cam.x = sx - (sx - state.cam.x) * applied;
+    state.cam.y = sy - (sy - state.cam.y) * applied;
+    state.cam.zoom = newZoom;
+    renderCanvas();
+  }
+
+  function finishPolyline() {
+    if (state.activePolyline && state.activePolyline.points.length >= 2) {
+      pushHistory();
+      const nc = {
+        id: uid("cab"),
+        type: state.activePolyline.type,
+        points: state.activePolyline.points.map(p => ({ x: p.x, y: p.y }))
+      };
+      state.cables.push(nc);
+      state.selected = { type: "cable", id: nc.id };
+    }
+    state.activePolyline = null;
+    setTool("select");
+    syncUI();
+  }
+
+  function deleteSelected() {
+    if (!state.selected) return;
+    pushHistory();
+    if (state.selected.type === "device") {
+      state.devices = state.devices.filter(d => d.id !== state.selected.id);
+    } else if (state.selected.type === "cable") {
+      state.cables = state.cables.filter(c => c.id !== state.selected.id);
+    } else if (state.selected.type === "wall") {
+      state.walls = state.walls.filter(w => w.id !== state.selected.id);
+    }
+    state.selected = null;
+    state.aimingDeviceId = null;
+    syncUI();
+  }
+
+  window.addEventListener("keydown", e => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+    if (e.key === "Delete" || e.key === "Backspace") deleteSelected();
+    if (e.key === "Enter" && state.activePolyline) finishPolyline();
+    if (e.key === "Escape") {
+      state.activePolyline = null;
+      state.aimingDeviceId = null;
+      setTool("select");
+      syncUI();
+    }
+  });
+
+  /* ================= UI RENDERING & SYNC ================= */
+  function setTool(toolName) {
+    state.tool = toolName;
+    if (toolName !== "place") state.placeCatalogId = null;
+    document.querySelectorAll("[data-tool]").forEach(b => {
+      b.classList.toggle("active", b.dataset.tool === toolName);
+    });
+    renderPalette();
+    updateBanner();
+  }
+
+  function updateBanner() {
+    const banner = document.getElementById("modeBanner");
+    const txt = document.getElementById("modeBannerText");
+    const btnDone = document.getElementById("btnBannerDone");
+    const btnStep = document.getElementById("btnBannerStepBack");
+
+    if (state.activePolyline) {
+      banner.classList.add("show");
+      txt.textContent = `Trazando ${getCableLabel(state.activePolyline.type)} (${state.activePolyline.points.length} pts) — Toca puntos en el plano`;
+      btnDone.style.display = "inline-flex";
+      btnStep.style.display = state.activePolyline.points.length > 1 ? "inline-flex" : "none";
+    } else if (state.aimingDeviceId) {
+      banner.classList.add("show");
+      txt.textContent = "Apuntando visual — Toca hacia dónde mira el equipo o usa la brújula";
+      btnDone.style.display = "inline-flex";
+      btnStep.style.display = "none";
+    } else if (state.tool === "place" && state.placeCatalogId) {
+      const it = catalog.find(c => c.id === state.placeCatalogId);
+      banner.classList.add("show");
+      txt.textContent = `Toca el plano para ubicar: ${it ? it.name : "Equipo"}`;
+      btnDone.style.display = "none";
+      btnStep.style.display = "none";
+    } else {
+      banner.classList.remove("show");
+    }
+  }
+
+  function updateQuickBar() {
+    const bar = document.getElementById("quickBar");
+    const lbl = document.getElementById("quickLabel");
+    const btnAim = document.getElementById("btnQuickAim");
+    const btnPt = document.getElementById("btnQuickAddPt");
+
+    if (!state.selected || state.activePolyline) {
+      bar.classList.remove("show");
+      return;
+    }
+    bar.classList.add("show");
+    btnAim.style.display = "none";
+    btnPt.style.display = "none";
+
+    if (state.selected.type === "device") {
+      const dev = state.devices.find(d => d.id === state.selected.id);
+      if (!dev) { bar.classList.remove("show"); return; }
+      lbl.textContent = dev.customName || dev.name;
+      if (dev.fov > 0 && dev.fov < 360) btnAim.style.display = "inline-flex";
+    } else if (state.selected.type === "cable") {
+      const cab = state.cables.find(c => c.id === state.selected.id);
+      if (!cab) { bar.classList.remove("show"); return; }
+      lbl.textContent = `${getCableLabel(cab.type)} (${cableLengthMeters(cab).toFixed(1)}m)`;
+      btnPt.style.display = "inline-flex";
+    } else if (state.selected.type === "wall") {
+      lbl.textContent = "Muro Estructural";
+    }
+  }
+
+  function renderPalette() {
+    const cont = document.getElementById("paletteContainer");
+    const groups = ["CCTV", "Alarmas", "Acceso"];
+    let html = "";
+    groups.forEach(g => {
+      const items = catalog.filter(c => c.cat === g);
+      if (!items.length) return;
+      html += `<div class="palette-group-title">${g}</div>`;
+      items.forEach(it => {
+        const isSel = state.tool === "place" && state.placeCatalogId === it.id;
+        html += `
+          <button class="palette-item ${isSel ? "selected" : ""}" data-place-id="${it.id}">
+            <div>
+              <div>${it.name}</div>
+              <span class="palette-sub">${formatCOP(it.price)} ${it.fov ? "· FOV " + it.fov + "°" : ""}</span>
+            </div>
+            <span style="color:var(--accent);font-weight:800;">+</span>
+          </button>`;
+      });
+    });
+    cont.innerHTML = html;
+  }
+
+  function updateInspector() {
+    const body = document.getElementById("inspectorBody");
+    if (!state.selected) {
+      body.innerHTML = `<p style="font-size:12px;color:var(--muted);margin:0;">Selecciona un equipo, muro o cable en el plano para editar su posición, orientación o parámetros técnicos opcionales.</p>`;
+      return;
+    }
+
+    if (state.selected.type === "wall") {
+      const w = state.walls.find(x => x.id === state.selected.id);
+      if (!w) return;
+      const lenM = (dist({ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }) / state.pxPerMeter).toFixed(2);
+      body.innerHTML = `
+        <div style="font-size:12px;margin-bottom:10px;"><strong>Muro seleccionado</strong> · Longitud: ${lenM} m</div>
+        <button class="tool-btn danger" id="inspDeleteBtn" style="width:100%;justify-content:center;">🗑️ Eliminar Muro</button>
+      `;
+      document.getElementById("inspDeleteBtn").onclick = deleteSelected;
+      return;
+    }
+
+    if (state.selected.type === "cable") {
+      const cab = state.cables.find(x => x.id === state.selected.id);
+      if (!cab) return;
+      body.innerHTML = `
+        <div class="field">
+          <label>Tipo de Conductor</label>
+          <select id="inspCableType">
+            <option value="cable_utp" ${cab.type === "cable_utp" ? "selected" : ""}>UTP Cat6 (Datos / PoE / Video)</option>
+            <option value="cable_alarm" ${cab.type === "cable_alarm" ? "selected" : ""}>Cable Alarma 4x22 AWG</option>
+            <option value="cable_power" ${cab.type === "cable_power" ? "selected" : ""}>Encauchetado Energía 2x16</option>
+          </select>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+          Vértices: <strong>${cab.points.length}</strong> · Longitud con holgura: <strong style="color:#fff;">${cableLengthMeters(cab).toFixed(2)} m</strong>
+        </div>
+        <div class="grid-2">
+          <button class="tool-btn" id="inspAddCablePt" style="justify-content:center;">➕ Añadir Punto</button>
+          <button class="tool-btn danger" id="inspDeleteBtn" style="justify-content:center;">🗑️ Eliminar</button>
+        </div>
+      `;
+      document.getElementById("inspCableType").onchange = e => { cab.type = e.target.value; syncUI(); };
+      document.getElementById("inspAddCablePt").onclick = () => addCablePoint(cab);
+      document.getElementById("inspDeleteBtn").onclick = deleteSelected;
+      return;
+    }
+
+    if (state.selected.type === "device") {
+      const dev = state.devices.find(x => x.id === state.selected.id);
+      if (!dev) return;
+      const sp = dev.specs || {};
+      body.innerHTML = `
+        <div class="field">
+          <label>Etiqueta / Nombre Puntual (Opcional)</label>
+          <input type="text" id="inspCustomName" value="${dev.customName || ""}" placeholder="${dev.name}" />
+        </div>
+        <div class="field">
+          <label>Valor Unitario Puntual COP (Opcional)</label>
+          <input type="number" id="inspCustomPrice" value="${dev.customPrice !== null ? dev.customPrice : ""}" placeholder="Base catálogo" step="1000" />
+        </div>
+        ${dev.fov > 0 ? `
+        <div class="grid-2">
+          <div class="field"><label>Ángulo Mira (°)</label><input type="number" id="inspAngle" value="${dev.angle || 0}" min="-360" max="360" /></div>
+          <div class="field"><label>Alcance (m)</label><input type="number" id="inspRange" value="${dev.range || 12}" min="2" max="80" /></div>
+        </div>
+        <div class="field">
+          <label>Apuntado Rápido (Brújula)</label>
+          <div class="compass-grid">
+            <button class="compass-btn" data-deg="-90">N ↑</button>
+            <button class="compass-btn" data-deg="-45">NE ↗</button>
+            <button class="compass-btn" data-deg="0">E →</button>
+            <button class="compass-btn" data-deg="45">SE ↘</button>
+            <button class="compass-btn" data-deg="90">S ↓</button>
+            <button class="compass-btn" data-deg="135">SO ↙</button>
+            <button class="compass-btn" data-deg="180">O ←</button>
+            <button class="compass-btn" data-deg="-135">NO ↖</button>
+          </div>
+        </div>
+        <button class="tool-btn active" id="inspAimModeBtn" style="width:100%;justify-content:center;margin-bottom:8px;">🎯 Apuntar Tocando en el Plano</button>
+        ` : ""}
+        <div class="card-title" style="margin-top:6px;"><span>Parámetros Técnicos (Opcionales)</span></div>
+        <div class="grid-2">
+          <div class="field"><label>Voltaje / Alim.</label><input type="text" id="spVoltage" value="${sp.voltage || ""}" placeholder="PoE / 12V DC" /></div>
+          <div class="field"><label>Consumo (W)</label><input type="text" id="spWatts" value="${sp.watts || ""}" placeholder="Ej. 6.5W" /></div>
+          <div class="field"><label>Modo Operación</label><input type="text" id="spMode" value="${sp.mode || ""}" placeholder="ColorVu / IR / NC" /></div>
+          <div class="field"><label>Lente / Cobertura</label><input type="text" id="spLens" value="${sp.lens || ""}" placeholder="2.8mm / 3.6mm" /></div>
+          <div class="field"><label>Protección IP</label><input type="text" id="spIp" value="${sp.ip || ""}" placeholder="IP67" /></div>
+          <div class="field"><label>Canal / Zona</label><input type="text" id="spChannel" value="${sp.channel || ""}" placeholder="CH1 / Z01" /></div>
+        </div>
+        <button class="tool-btn danger" id="inspDeleteBtn" style="width:100%;justify-content:center;margin-top:4px;">🗑️ Eliminar Equipo</button>
+      `;
+
+      document.getElementById("inspCustomName").oninput = e => { dev.customName = e.target.value; renderCanvas(); updateQuickBar(); };
+      document.getElementById("inspCustomPrice").oninput = e => { dev.customPrice = e.target.value === "" ? null : Number(e.target.value); };
+      if (dev.fov > 0) {
+        document.getElementById("inspAngle").oninput = e => { dev.angle = Number(e.target.value) || 0; renderCanvas(); };
+        document.getElementById("inspRange").oninput = e => { dev.range = Math.max(2, Number(e.target.value) || 10); renderCanvas(); };
+        body.querySelectorAll("[data-deg]").forEach(btn => {
+          btn.onclick = () => { dev.angle = Number(btn.dataset.deg); document.getElementById("inspAngle").value = dev.angle; renderCanvas(); };
+        });
+        document.getElementById("inspAimModeBtn").onclick = () => {
+          state.aimingDeviceId = dev.id;
+          closeMobileDrawers();
+          syncUI();
+        };
+      }
+      ["Voltage", "Watts", "Mode", "Lens", "Ip", "Channel"].forEach(k => {
+        const el = document.getElementById("sp" + k);
+        if (el) el.oninput = e => { dev.specs[k.toLowerCase()] = e.target.value; renderCanvas(); updateTechSummary(); };
+      });
+      document.getElementById("inspDeleteBtn").onclick = deleteSelected;
+    }
+  }
+
+  function addCablePoint(cab) {
+    if (!cab || cab.points.length < 2) return;
+    pushHistory();
+    const n = cab.points.length;
+    const p1 = cab.points[n - 2], p2 = cab.points[n - 1];
+    cab.points.splice(n - 1, 0, { x: snapGrid((p1.x + p2.x) / 2), y: snapGrid((p1.y + p2.y) / 2) });
+    syncUI();
+  }
+
+  function computePowerAndCableStats() {
+    let totalWatts = 0, poeWatts = 0, dcWatts = 0;
+    state.devices.forEach(d => {
+      const wStr = (d.specs && d.specs.watts) || "";
+      const wVal = parseFloat(wStr.replace(",", "."));
+      if (!isNaN(wVal) && wVal > 0) {
+        totalWatts += wVal;
+        const v = ((d.specs && d.specs.voltage) || "").toLowerCase();
+        if (v.includes("poe")) poeWatts += wVal;
+        else if (v.includes("12v")) dcWatts += wVal;
+      }
+    });
+    const meters = { cable_utp: 0, cable_alarm: 0, cable_power: 0 };
+    state.cables.forEach(c => { meters[c.type] = (meters[c.type] || 0) + cableLengthMeters(c); });
+    return { totalWatts, poeWatts, dcAmps: dcWatts / 12, meters };
+  }
+
+  function updateTechSummary() {
+    const stats = computePowerAndCableStats();
+    document.getElementById("techSummaryBody").innerHTML = `
+      <div>• Equipos ubicados: <strong>${state.devices.length}</strong></div>
+      <div>• UTP Cat6 (+${state.slackPct}%): <strong>${stats.meters.cable_utp.toFixed(1)} m</strong></div>
+      <div>• Alarma 4x22 (+${state.slackPct}%): <strong>${stats.meters.cable_alarm.toFixed(1)} m</strong></div>
+      <div>• Energía (+${state.slackPct}%): <strong>${stats.meters.cable_power.toFixed(1)} m</strong></div>
+      <div style="border-top:1px solid var(--border);padding-top:5px;margin-top:2px;">
+        ⚡ Carga Total: <strong>${stats.totalWatts.toFixed(1)} W</strong> (PoE: ${stats.poeWatts.toFixed(1)} W · 12V: ${stats.dcAmps.toFixed(2)} A)
+      </div>
+    `;
+  }
+
+  /* ================= QUOTE GENERATION & PUNCTUAL OVERRIDES ================= */
+  function buildQuoteItems() {
+    const rows = [];
+    const grouped = {};
+
+    state.devices.forEach(dev => {
+      const catItem = catalog.find(c => c.id === dev.catalogId) || {};
+      const key = dev.customName || dev.customPrice !== null ? `dev_${dev.id}` : `cat_${dev.catalogId}`;
+      const baseName = dev.customName || catItem.name || dev.name;
+      const specParts = [];
+      if (dev.specs) {
+        if (dev.specs.channel) specParts.push("ID: " + dev.specs.channel);
+        if (dev.specs.voltage) specParts.push(dev.specs.voltage);
+        if (dev.specs.mode) specParts.push(dev.specs.mode);
+        if (dev.specs.lens) specParts.push("Lente " + dev.specs.lens);
+        if (dev.specs.ip) specParts.push(dev.specs.ip);
+      }
+      const baseDesc = (catItem.desc || "") + (specParts.length ? ` [${specParts.join(" | ")}]` : "");
+      const basePrice = dev.customPrice !== null ? dev.customPrice : (catItem.price || 0);
+
+      if (!grouped[key]) {
+        grouped[key] = { key, cat: dev.cat, name: baseName, desc: baseDesc, qty: 0, price: basePrice };
+      }
+      grouped[key].qty += 1;
+    });
+
+    Object.values(grouped).forEach(g => rows.push(g));
+
+    const stats = computePowerAndCableStats();
+    ["cable_utp", "cable_alarm", "cable_power"].forEach(ctype => {
+      const m = Math.ceil(stats.meters[ctype] || 0);
+      if (m > 0) {
+        rows.push({
+          key: `mat_${ctype}`,
+          cat: "Materiales",
+          name: unitRates[ctype].name,
+          desc: unitRates[ctype].desc,
+          qty: m,
+          price: unitRates[ctype].price
+        });
+      }
+    });
+
+    if (state.devices.length > 0) {
+      rows.push({
+        key: "mat_boxes",
+        cat: "Materiales",
+        name: unitRates.junction_box.name,
+        desc: unitRates.junction_box.desc,
+        qty: state.devices.length,
+        price: unitRates.junction_box.price
+      });
+      rows.push({
+        key: "mat_labor",
+        cat: "Materiales",
+        name: unitRates.labor_point.name,
+        desc: unitRates.labor_point.desc,
+        qty: state.devices.length,
+        price: unitRates.labor_point.price
+      });
+    }
+
+    state.manualLines.forEach(ml => {
+      rows.push({ key: ml.id, cat: "Adicionales", name: ml.name, desc: ml.desc, qty: ml.qty, price: ml.price, isManual: true });
+    });
+
+    return rows.map(r => {
+      const ov = state.quoteOverrides[r.key];
+      return {
+        ...r,
+        finalName: ov && ov.name !== undefined ? ov.name : r.name,
+        finalDesc: ov && ov.desc !== undefined ? ov.desc : r.desc,
+        finalPrice: ov && ov.price !== undefined ? ov.price : r.price,
+        isOverridden: !!ov
+      };
+    });
+  }
+
+  function renderQuote() {
+    captureFloorplanSnapshot();
+    const items = buildQuoteItems();
+    const ivaPct = Number(document.getElementById("quoteIvaInput").value) || 0;
+    const discount = Number(document.getElementById("quoteDiscountInput").value) || 0;
+    const includePlan = document.getElementById("chkIncludePlan").checked;
+    const includeSpecs = document.getElementById("chkIncludeSpecs").checked;
+    const clientName = document.getElementById("clientNameInput").value || "Cliente";
+    const clientId = document.getElementById("clientIdInput").value || "";
+    const projectTitle = document.getElementById("projectTitleInput").value || "Propuesta Técnica y Comercial";
+
+    const subtotal = items.reduce((acc, it) => acc + it.qty * it.finalPrice, 0);
+    const baseGravable = Math.max(0, subtotal - discount);
+    const ivaVal = baseGravable * (ivaPct / 100);
+    const total = baseGravable + ivaVal;
+    const today = new Date().toLocaleDateString("es-CO");
+    const accent = company.color || "#0284c7";
+
+    let headerHtml = "";
+    const logoImg = company.logo ? `<img src="${company.logo}" alt="Logo" style="max-height:62px;max-width:170px;object-fit:contain;" />` : "";
+    if (company.headerStyle === "classic") {
+      headerHtml = `
+        <div style="text-align:center;border-bottom:3px solid ${accent};padding-bottom:14px;margin-bottom:16px;">
+          ${logoImg ? `<div style="margin-bottom:8px;">${logoImg}</div>` : ""}
+          <h2 style="margin:0;color:${accent};font-size:20px;">${company.name}</h2>
+          <div style="font-size:12px;color:#475569;">NIT: ${company.nit} · ${company.tagline}</div>
+          <div style="font-size:11px;color:#64748b;">${company.city} · Tel: ${company.phone} · ${company.web}</div>
+        </div>`;
+    } else if (company.headerStyle === "compact") {
+      headerHtml = `
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid ${accent};padding-bottom:10px;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            ${logoImg}
+            <div>
+              <strong style="font-size:16px;color:${accent};">${company.name}</strong>
+              <div style="font-size:11px;color:#475569;">NIT ${company.nit} · ${company.phone}</div>
+            </div>
+          </div>
+          <div style="text-align:right;font-size:12px;">
+            <strong>COTIZACIÓN</strong><br/>Fecha: ${today}
+          </div>
+        </div>`;
+    } else {
+      headerHtml = `
+        <div style="border-top:6px solid ${accent};padding-top:14px;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+          <div style="display:flex;gap:12px;align-items:center;">
+            ${logoImg}
+            <div>
+              <h2 style="margin:0;font-size:19px;color:#0f172a;">${company.name}</h2>
+              <div style="font-size:12px;color:${accent};font-weight:700;">${company.tagline}</div>
+              <div style="font-size:11px;color:#475569;">NIT: ${company.nit} · ${company.city}</div>
+              <div style="font-size:11px;color:#475569;">Tel: ${company.phone} · ${company.web}</div>
+            </div>
+          </div>
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px 14px;text-align:right;">
+            <div style="font-size:11px;font-weight:700;color:${accent};">PROPUESTA COMERCIAL</div>
+            <div style="font-size:13px;font-weight:800;">Fecha: ${today}</div>
+            <div style="font-size:11px;color:#64748b;">Validez: ${company.validity} días</div>
+          </div>
+        </div>`;
+    }
+
+    const isExec = company.tableMode === "executive";
+    const rowsHtml = items.map(it => `
+      <tr>
+        <td style="width:52px;text-align:center;font-weight:700;">${it.qty}</td>
+        <td>
+          <input class="q-edit-input" style="font-weight:700;" data-ov-key="${it.key}" data-ov-field="name" value="${it.finalName.replace(/"/g, "&quot;")}" />
+          ${includeSpecs ? `<input class="q-edit-input" style="font-size:11px;color:#475569;margin-top:3px;" data-ov-key="${it.key}" data-ov-field="desc" value="${it.finalDesc.replace(/"/g, "&quot;")}" />` : ""}
+          ${it.isOverridden ? `<div style="margin-top:3px;"><span class="badge-edited">Editado en cotización</span> <button class="no-print" data-clear-ov="${it.key}" style="font-size:10px;color:#0284c7;background:none;text-decoration:underline;">Restaurar</button></div>` : ""}
+        </td>
+        ${!isExec ? `
+        <td style="width:125px;text-align:right;">
+          <input class="q-edit-input" type="number" style="text-align:right;" data-ov-key="${it.key}" data-ov-field="price" value="${it.finalPrice}" step="1000" />
+        </td>
+        <td style="width:125px;text-align:right;font-weight:700;">${formatCOP(it.qty * it.finalPrice)}</td>
+        ` : ""}
+      </tr>
+    `).join("");
+
+    const stats = computePowerAndCableStats();
+    const powerHtml = company.showPower ? `
+      <div style="margin-top:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;font-size:11px;color:#334155;">
+        <strong>Resumen Técnico de Infraestructura:</strong> Carga estimada ${stats.totalWatts.toFixed(1)} W (PoE: ${stats.poeWatts.toFixed(1)} W · 12V DC: ${stats.dcAmps.toFixed(2)} A) |
+        UTP Cat6: ${stats.meters.cable_utp.toFixed(1)} m · Alarma 4x22: ${stats.meters.cable_alarm.toFixed(1)} m · Energía: ${stats.meters.cable_power.toFixed(1)} m.
+      </div>` : "";
+
+    const planHtml = includePlan && state.planSnapshot ? `
+      <div style="margin-top:16px;page-break-inside:avoid;">
+        <div style="font-size:12px;font-weight:700;color:${accent};border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin-bottom:8px;">
+          PLANO TÉCNICO DE DISTRIBUCIÓN Y CABLEADO
+        </div>
+        <img src="${state.planSnapshot}" alt="Plano Técnico" style="width:100%;max-height:360px;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px;" />
+      </div>` : "";
+
+    const signHtml = company.showSign ? `
+      <div style="margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:30px;font-size:12px;page-break-inside:avoid;">
+        <div style="border-top:1px solid #64748b;padding-top:6px;">
+          <strong>${company.signer}</strong><br/>
+          <span style="color:#475569;">${company.role}</span><br/>
+          <span style="color:#64748b;">${company.name}</span>
+        </div>
+        <div style="border-top:1px solid #64748b;padding-top:6px;">
+          <strong>Aceptación Cliente: ${clientName}</strong><br/>
+          <span style="color:#475569;">Firma / Sello de Aprobación</span>
+        </div>
+      </div>` : "";
+
+    document.getElementById("quoteDocument").innerHTML = `
+      ${headerHtml}
+      <div style="background:#f1f5f9;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div><strong>Cliente:</strong> ${clientName} ${clientId ? `(${clientId})` : ""}</div>
+        <div><strong>Proyecto:</strong> ${projectTitle}</div>
+      </div>
+
+      <table class="q-table">
+        <thead>
+          <tr>
+            <th style="width:52px;text-align:center;">Cant.</th>
+            <th>Descripción de Equipos, Materiales y Servicios</th>
+            ${!isExec ? `<th style="width:125px;text-align:right;">V. Unitario</th><th style="width:125px;text-align:right;">Subtotal</th>` : ""}
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml || `<tr><td colspan="4" style="text-align:center;color:#64748b;padding:18px;">Aún no has ubicado equipos en el plano ni agregado ítems manuales.</td></tr>`}
+        </tbody>
+      </table>
+
+      <div style="display:flex;justify-content:flex-end;margin-top:14px;">
+        <div style="width:280px;font-size:13px;">
+          <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>Subtotal:</span><strong>${formatCOP(subtotal)}</strong></div>
+          ${discount > 0 ? `<div style="display:flex;justify-content:space-between;padding:4px 0;color:#b45309;"><span>Descuento:</span><strong>-${formatCOP(discount)}</strong></div>` : ""}
+          <div style="display:flex;justify-content:space-between;padding:4px 0;"><span>IVA (${ivaPct}%):</span><strong>${formatCOP(ivaVal)}</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 10px;margin-top:4px;background:${accent};color:#fff;border-radius:7px;font-size:15px;">
+            <span>TOTAL COP:</span><strong>${formatCOP(total)}</strong>
+          </div>
+        </div>
+      </div>
+
+      ${powerHtml}
+      ${planHtml}
+
+      <div style="margin-top:14px;font-size:11px;color:#475569;line-height:1.5;">
+        <div><strong>Forma de pago:</strong> ${company.payment}</div>
+        <div><strong>Garantía y notas:</strong> ${company.warranty}</div>
+      </div>
+      ${signHtml}
+    `;
+
+    // Bind punctual inline edits
+    document.querySelectorAll("[data-ov-key]").forEach(inp => {
+      inp.onchange = e => {
+        const k = e.target.dataset.ovKey;
+        const field = e.target.dataset.ovField;
+        if (!state.quoteOverrides[k]) state.quoteOverrides[k] = {};
+        state.quoteOverrides[k][field] = field === "price" ? Number(e.target.value) || 0 : e.target.value;
+        renderQuote();
+      };
+    });
+    document.querySelectorAll("[data-clear-ov]").forEach(btn => {
+      btn.onclick = () => {
+        delete state.quoteOverrides[btn.dataset.clearOv];
+        renderQuote();
+      };
+    });
+  }
+
+  function copyWhatsappQuote() {
+    const items = buildQuoteItems();
+    const ivaPct = Number(document.getElementById("quoteIvaInput").value) || 0;
+    const discount = Number(document.getElementById("quoteDiscountInput").value) || 0;
+    const clientName = document.getElementById("clientNameInput").value || "Cliente";
+    const subtotal = items.reduce((acc, it) => acc + it.qty * it.finalPrice, 0);
+    const total = Math.max(0, subtotal - discount) * (1 + ivaPct / 100);
+
+    const lines = [
+      `*${company.name}*`,
+      `Cotización para: *${clientName}*`,
+      `--------------------------------`,
+      ...items.map(it => `• ${it.qty}x ${it.finalName}: ${formatCOP(it.qty * it.finalPrice)}`),
+      `--------------------------------`,
+      `Subtotal: ${formatCOP(subtotal)}`,
+      discount > 0 ? `Descuento: -${formatCOP(discount)}` : null,
+      `IVA (${ivaPct}%): ${formatCOP(Math.max(0, subtotal - discount) * (ivaPct / 100))}`,
+      `*TOTAL: ${formatCOP(total)} COP*`,
+      `Validez: ${company.validity} días · ${company.phone}`
+    ].filter(Boolean).join("
+");
+
+    navigator.clipboard.writeText(lines).then(() => {
+      alert("Cotización copiada al portapapeles lista para pegar en WhatsApp.");
+    }).catch(() => {
+      alert(lines);
+    });
+  }
+
+  /* ================= CATALOG & COMPANY FORMS ================= */
+  function renderCatalog() {
+    const tbl = document.getElementById("catalogTable");
+    tbl.innerHTML = `
+      <thead>
+        <tr>
+          <th>Categoría</th>
+          <th>Equipo</th>
+          <th>Descripción Base</th>
+          <th>Precio Base (COP)</th>
+          <th>FOV (°)</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${catalog.map((c, idx) => `
+          <tr>
+            <td>${c.cat}</td>
+            <td><input type="text" data-cat-idx="${idx}" data-cat-f="name" value="${c.name}" style="background:#0f172a;color:#fff;border:1px solid var(--border);border-radius:6px;padding:5px;width:100%;" /></td>
+            <td><input type="text" data-cat-idx="${idx}" data-cat-f="desc" value="${c.desc}" style="background:#0f172a;color:#fff;border:1px solid var(--border);border-radius:6px;padding:5px;width:100%;" /></td>
+            <td><input type="number" data-cat-idx="${idx}" data-cat-f="price" value="${c.price}" step="1000" style="background:#0f172a;color:#fff;border:1px solid var(--border);border-radius:6px;padding:5px;width:110px;" /></td>
+            <td><input type="number" data-cat-idx="${idx}" data-cat-f="fov" value="${c.fov || 0}" style="background:#0f172a;color:#fff;border:1px solid var(--border);border-radius:6px;padding:5px;width:65px;" /></td>
+          </tr>
+        `).join("")}
+      </tbody>
+    `;
+    tbl.querySelectorAll("[data-cat-idx]").forEach(inp => {
+      inp.onchange = e => {
+        const i = Number(e.target.dataset.catIdx);
+        const f = e.target.dataset.catF;
+        catalog[i][f] = (f === "price" || f === "fov") ? Number(e.target.value) || 0 : e.target.value;
+        saveJSON(STORAGE_CATALOG, catalog);
+        renderPalette();
+      };
+    });
+  }
+
+  function populateCompanyForm() {
+    document.getElementById("compName").value = company.name;
+    document.getElementById("compNit").value = company.nit;
+    document.getElementById("compTagline").value = company.tagline;
+    document.getElementById("compPhone").value = company.phone;
+    document.getElementById("compWeb").value = company.web;
+    document.getElementById("compCity").value = company.city;
+    document.getElementById("compSigner").value = company.signer;
+    document.getElementById("compRole").value = company.role;
+    document.getElementById("compColor").value = company.color;
+    document.getElementById("compHeaderStyle").value = company.headerStyle;
+    document.getElementById("compTableMode").value = company.tableMode;
+    document.getElementById("compValidity").value = company.validity;
+    document.getElementById("compPayment").value = company.payment;
+    document.getElementById("compWarranty").value = company.warranty;
+    document.getElementById("compShowPower").checked = company.showPower;
+    document.getElementById("compShowSign").checked = company.showSign;
+  }
+
+  function switchView(viewName) {
+    state.view = viewName;
+    document.querySelectorAll(".view-section").forEach(s => s.classList.toggle("active", s.id === "view-" + viewName));
+    document.querySelectorAll(".nav-tab").forEach(t => t.classList.toggle("active", t.dataset.view === viewName));
+    if (viewName === "cad") resizeCanvas();
+    if (viewName === "quote") renderQuote();
+    if (viewName === "catalog") renderCatalog();
+    if (viewName === "company") populateCompanyForm();
+  }
+
+  function closeMobileDrawers() {
+    document.getElementById("leftDrawer").classList.remove("mobile-open");
+    document.getElementById("rightDrawer").classList.remove("mobile-open");
+  }
+
+  function syncUI() {
+    renderPalette();
+    updateInspector();
+    updateTechSummary();
+    updateBanner();
+    updateQuickBar();
+    renderCanvas();
+  }
+
+  /* ================= EVENT BINDINGS ================= */
+  document.querySelectorAll(".nav-tab").forEach(btn => {
+    btn.onclick = () => switchView(btn.dataset.view);
+  });
+
+  document.querySelectorAll(".mob-btn").forEach(btn => {
+    btn.onclick = () => {
+      const m = btn.dataset.mob;
+      document.querySelectorAll(".mob-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      closeMobileDrawers();
+      if (m === "cad") {
+        switchView("cad");
+      } else if (m === "palette") {
+        switchView("cad");
+        document.getElementById("leftDrawer").classList.add("mobile-open");
+      } else if (m === "inspector") {
+        switchView("cad");
+        document.getElementById("rightDrawer").classList.add("mobile-open");
+      } else {
+        switchView(m);
+      }
+    };
+  });
+
+  document.getElementById("btnCloseLeftMob").onclick = closeMobileDrawers;
+  document.getElementById("btnCloseRightMob").onclick = closeMobileDrawers;
+
+  document.querySelectorAll("[data-tool]").forEach(btn => {
+    btn.onclick = () => {
+      state.activePolyline = null;
+      state.aimingDeviceId = null;
+      setTool(btn.dataset.tool);
+    };
+  });
+
+  document.getElementById("paletteContainer").onclick = e => {
+    const btn = e.target.closest("[data-place-id]");
+    if (!btn) return;
+    state.placeCatalogId = btn.dataset.placeId;
+    state.activePolyline = null;
+    state.aimingDeviceId = null;
+    setTool("place");
+    closeMobileDrawers();
+  };
+
+  document.getElementById("btnToggleFov").onclick = e => {
+    state.showFov = !state.showFov;
+    e.currentTarget.classList.toggle("active", state.showFov);
+    renderCanvas();
+  };
+  document.getElementById("btnToggleBadges").onclick = e => {
+    state.showBadges = !state.showBadges;
+    e.currentTarget.classList.toggle("active", state.showBadges);
+    renderCanvas();
+  };
+  document.getElementById("btnZoomIn").onclick = () => {
+    const r = canvas.getBoundingClientRect();
+    zoomAt(r.width / 2, r.height / 2, 1.2);
+  };
+  document.getElementById("btnZoomOut").onclick = () => {
+    const r = canvas.getBoundingClientRect();
+    zoomAt(r.width / 2, r.height / 2, 0.82);
+  };
+  document.getElementById("btnResetView").onclick = () => {
+    state.cam = { x: 80, y: 60, zoom: 1 };
+    renderCanvas();
+  };
+
+  document.getElementById("btnUndoTop").onclick = undo;
+  document.getElementById("btnExportPngTop").onclick = () => {
+    captureFloorplanSnapshot();
+    const a = document.createElement("a");
+    a.href = state.planSnapshot;
+    a.download = "plano-seguridad-securcad.png";
+    a.click();
+  };
+
+  // Banner buttons
+  document.getElementById("btnBannerDone").onclick = () => {
+    if (state.activePolyline) finishPolyline();
+    if (state.aimingDeviceId) { state.aimingDeviceId = null; syncUI(); }
+  };
+  document.getElementById("btnBannerStepBack").onclick = () => {
+    if (state.activePolyline && state.activePolyline.points.length > 1) {
+      state.activePolyline.points.pop();
+      syncUI();
+    }
+  };
+  document.getElementById("btnBannerCancel").onclick = () => {
+    state.activePolyline = null;
+    state.aimingDeviceId = null;
+    setTool("select");
+    syncUI();
+  };
+
+  // Quick bar buttons
+  document.getElementById("btnQuickDelete").onclick = deleteSelected;
+  document.getElementById("btnQuickInspect").onclick = () => {
+    updateInspector();
+    document.getElementById("rightDrawer").classList.add("mobile-open");
+  };
+  document.getElementById("btnQuickAim").onclick = () => {
+    if (state.selected && state.selected.type === "device") {
+      state.aimingDeviceId = state.selected.id;
+      syncUI();
+    }
+  };
+  document.getElementById("btnQuickAddPt").onclick = () => {
+    if (state.selected && state.selected.type === "cable") {
+      const cab = state.cables.find(c => c.id === state.selected.id);
+      addCablePoint(cab);
+    }
+  };
+
+  // Floorplan image upload & Scale
+  document.getElementById("bgFileInput").onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => { state.bgImage = img; renderCanvas(); };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+  document.getElementById("slackInput").oninput = e => {
+    state.slackPct = Math.max(0, Number(e.target.value) || 0);
+    syncUI();
+  };
+  document.getElementById("btnOpenScale").onclick = () => {
+    document.getElementById("pxPerMeterInput").value = state.pxPerMeter;
+    document.getElementById("scaleModal").classList.add("open");
+  };
+  document.getElementById("btnCloseScaleModal").onclick = () => document.getElementById("scaleModal").classList.remove("open");
+  document.getElementById("btnApplyScale").onclick = () => {
+    state.pxPerMeter = Math.max(5, Number(document.getElementById("pxPerMeterInput").value) || 25);
+    document.getElementById("scaleReadout").textContent = state.pxPerMeter + " px/m";
+    document.getElementById("scaleModal").classList.remove("open");
+    syncUI();
+  };
+
+  // Quote controls
+  ["chkIncludePlan", "chkIncludeSpecs", "quoteIvaInput", "quoteDiscountInput", "clientNameInput", "clientIdInput", "projectTitleInput"].forEach(id => {
+    document.getElementById(id).oninput = renderQuote;
+  });
+  document.getElementById("btnAddManualLine").onclick = () => {
+    state.manualLines.push({ id: uid("man"), name: "Ítem / Servicio Adicional", desc: "Descripción del servicio o accesorio", qty: 1, price: 50000 });
+    renderQuote();
+  };
+  document.getElementById("btnResetOverrides").onclick = () => {
+    state.quoteOverrides = {};
+    renderQuote();
+  };
+  document.getElementById("btnCopyWhatsapp").onclick = copyWhatsappQuote;
+  document.getElementById("btnPrintQuote").onclick = () => window.print();
+
+  // Catalog modal
+  document.getElementById("btnNewCatalogItem").onclick = () => document.getElementById("newItemModal").classList.add("open");
+  document.getElementById("btnCloseNewItem").onclick = () => document.getElementById("newItemModal").classList.remove("open");
+  document.getElementById("btnSaveNewItem").onclick = () => {
+    const name = document.getElementById("niName").value.trim();
+    if (!name) return;
+    const fov = Number(document.getElementById("niFov").value) || 0;
+    catalog.push({
+      id: uid("cat"),
+      cat: document.getElementById("niCat").value,
+      kind: document.getElementById("niKind").value,
+      name,
+      desc: document.getElementById("niDesc").value.trim() || "Equipo de seguridad electrónica",
+      price: Number(document.getElementById("niPrice").value) || 0,
+      fov,
+      range: fov > 0 ? 15 : 0,
+      specs: { voltage: "", watts: "", mode: "", lens: "", ip: "", channel: "" }
+    });
+    saveJSON(STORAGE_CATALOG, catalog);
+    document.getElementById("newItemModal").classList.remove("open");
+    renderCatalog();
+    renderPalette();
+  };
+
+  // Company form
+  document.getElementById("compLogoFile").onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => { company.logo = ev.target.result; };
+    reader.readAsDataURL(file);
+  };
+  document.getElementById("btnClearLogo").onclick = () => { company.logo = ""; alert("Logo eliminado."); };
+  document.getElementById("btnSaveCompany").onclick = () => {
+    company.name = document.getElementById("compName").value;
+    company.nit = document.getElementById("compNit").value;
+    company.tagline = document.getElementById("compTagline").value;
+    company.phone = document.getElementById("compPhone").value;
+    company.web = document.getElementById("compWeb").value;
+    company.city = document.getElementById("compCity").value;
+    company.signer = document.getElementById("compSigner").value;
+    company.role = document.getElementById("compRole").value;
+    company.color = document.getElementById("compColor").value;
+    company.headerStyle = document.getElementById("compHeaderStyle").value;
+    company.tableMode = document.getElementById("compTableMode").value;
+    company.validity = Number(document.getElementById("compValidity").value) || 15;
+    company.payment = document.getElementById("compPayment").value;
+    company.warranty = document.getElementById("compWarranty").value;
+    company.showPower = document.getElementById("compShowPower").checked;
+    company.showSign = document.getElementById("compShowSign").checked;
+    saveJSON(STORAGE_COMPANY, company);
+    alert("Configuración de empresa y cotización guardada.");
+  };
+
+  // Init
+  resizeCanvas();
+  syncUI();
+})();
+</script>
+</body>
+</html>
